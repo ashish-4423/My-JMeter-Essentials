@@ -1,0 +1,43 @@
+
+debugEnable: true
+reloadAllTree: false
+removeEmptyVars: false
+
+replace:
+  - ["^(\\d+\\.\\d+)_/", "$1_", "HTTPSamplerProxy"]
+
+NodeProperties:
+  TransactionController:
+    search:
+      - searchIn: ["#{name}", "^(?:TC\\d+_)?(.*)$"]
+        searchOut: ["global.transaction_name", "$1", "Transaction"]
+
+    conditions:
+      - inParentType: ["ThreadGroup"]
+        putVar: ["global.tc_num", "#{tcApi(getAndAdd,)}"]
+        template: "TC#{tc(getAndAdd,02)}_#{global.transaction_name}"
+      - skip: true
+
+  HTTPSamplerProxy:
+    conditions:
+      - inParentType: ["TransactionController"]
+        template: "#{global.tc_num}.#{api(getAndAdd,)}_#{path}"
+      - skip: true
+
+variables: {}
+
+counters:
+  tc:
+    start: 1
+    increment: 1
+
+  tcApi:
+    start: 1
+    increment: 1
+
+  api:
+    start: 1
+    increment: 1
+    resetIf:
+      - levelEquals: [2]
+        nodeType: ["TransactionController"]
